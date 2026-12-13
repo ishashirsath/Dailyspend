@@ -1,392 +1,179 @@
-# 💸 DailySpend — Personal Finance Tracker
+# DailySpend
 
-> A full-stack web application to track your daily expenses, income, recurring transactions, and money lent/borrowed — built with Spring Boot and Angular.
+**Full-Stack Personal Finance, Peer Debt Ledger & Recurring Expense Tracker**
 
----
+[![Java 17](https://img.shields.io/badge/Java-17-B07219?style=flat&logo=openjdk&logoColor=white)](https://adoptium.net/)
+[![Spring Boot 3.5.10](https://img.shields.io/badge/Spring%20Boot-3.5.10-0F766E?style=flat&logo=springboot&logoColor=white)](https://spring.io/projects/spring-boot)
+[![Angular 17.3](https://img.shields.io/badge/Angular-17.3-C3002F?style=flat&logo=angular&logoColor=white)](https://angular.dev/)
+[![PostgreSQL 16](https://img.shields.io/badge/PostgreSQL-16-336791?style=flat&logo=postgresql&logoColor=white)](https://www.postgresql.org/)
+[![Flyway 10.20](https://img.shields.io/badge/Flyway-10.20-CC0200?style=flat&logo=flyway&logoColor=white)](https://flywaydb.org/)
+[![Docker Compose](https://img.shields.io/badge/Docker-Compose-2496ED?style=flat&logo=docker&logoColor=white)](https://www.docker.com/)
+[![Deployment: Local](https://img.shields.io/badge/Deployment-Local-475569?style=flat)](#local-setup)
 
-## 📖 Description
-
-**DailySpend** is a personal finance tracking app designed to help you take control of your money. Whether you're recording a grocery bill, tracking money you lent to a friend, or monitoring your monthly income, DailySpend keeps it all organized in one place.
-
-The app is built for everyday use — it's simple enough for beginners yet powerful enough to give you real financial insights through charts and reports.
-
-**Why does it exist?**
-Most people struggle to keep track of where their money goes. DailySpend solves this by giving you a clean dashboard, smart categorization, and a people ledger so you always know who owes you (and who you owe).
-
----
-
-## ✨ Features
-
-- 🔐 **User Authentication** — Secure registration and login with JWT tokens
-- 🏦 **Account Management** — Create and manage multiple accounts (Cash, Bank, Credit)
-- 💳 **Transaction Tracking** — Record three types of transactions:
-  - **Expense** — Money you spent
-  - **Money Given** — Money you lent to someone
-  - **Money Taken** — Money you received from someone
-- 👥 **People Ledger** — Track balances with individual people (who owes whom)
-- 🗂️ **Categories** — Organize expenses with built-in and custom categories
-- 📊 **Reports & Analytics** — Visual spending trends, category breakdowns, and date-range summaries
-- 🔁 **Recurring Transactions** — Set up daily/weekly/monthly/quarterly/yearly auto-entries
-- 💸 **Bill Splitter** — Split expenses across multiple people
-- 🌙 **Dark Mode** — Full dark theme support
-- 🔍 **Filter & Search** — Filter transactions by type, account, and date range
-- 📥 **Export to CSV** — Download your transaction history
-- 📱 **Responsive Design** — Works on desktop and mobile
+[Overview](#overview) · [Screenshots](#screenshots) · [Architecture](#architecture) · [Local Setup](#local-setup) · [API Reference](#api-reference) · [Project Structure](#project-structure)
 
 ---
 
-## 🛠️ Tech Stack
+## Overview
 
-### Backend
-| Technology | Purpose |
-|---|---|
-| Java 17 | Programming language |
-| Spring Boot 3.x | Backend framework |
-| Spring Security | Authentication & authorization |
-| Spring Data JPA | Database access layer |
-| PostgreSQL | Primary database |
-| Flyway | Database migrations (version control for DB) |
-| JWT (jjwt) | Secure token-based authentication |
-| Maven | Build tool |
+DailySpend is a personal finance web application built with **Spring Boot 3.5.10**, **PostgreSQL 16**, **Flyway**, and **Angular 17**. It unifies daily expense/income recording, multi-account balance management, peer-to-peer lending ledgers, bill splitting, recurring schedules, and trend analytics under stateless JWT authentication.
 
-### Frontend
-| Technology | Purpose |
-|---|---|
-| Angular 17 | Frontend framework |
-| TypeScript | Programming language |
-| Angular Material | UI component library |
-| ApexCharts | Interactive charts |
-| SCSS | Styling |
+### Key Capabilities
+
+- **Multi-Account Management**: Track Cash, Bank, and Credit accounts with optimistic locking (`@Version`) and soft deletion.
+- **Typed Transaction Ledger**: Record `Expense`, `Income`, `Money Given`, `Money Taken`, and `Batch` transactions with filtering and pagination.
+- **People Ledger & UPI Payloads**: Monitor net balances owed to/from each contact and generate UPI QR payloads (`/api/v1/people/{id}/qr-payload`).
+- **Bill Splitter & Recurring Schedules**: Split shared expenses across contacts and automate recurring transactions with pause/resume lifecycle controls.
+- **Reports & Visual Analytics**: Monthly summaries, category breakdowns, people reports, and net cash-flow analytics powered by ApexCharts and Chart.js.
+- **Versioned Database Migrations**: All schema changes are enforced via 13 immutable Flyway migrations (`V1`–`V13`) with Hibernate `ddl-auto: validate`.
 
 ---
 
-## 📋 Prerequisites
+## Screenshots
 
-Before you begin, make sure you have the following installed on your computer:
-
-- [Java 17+](https://adoptium.net/) — Download and install JDK 17 or higher
-- [Node.js 18+](https://nodejs.org/) — Includes npm (needed for Angular)
-- [PostgreSQL 14+](https://www.postgresql.org/download/) — The database
-- [Git](https://git-scm.com/) — To clone the project
-- A code editor like [VS Code](https://code.visualstudio.com/) (recommended)
+| Dashboard | Transactions |
+| --- | --- |
+| ![Dashboard](docs/Screenshots/dashboard.png) | ![Transactions](docs/Screenshots/transaction.png) |
+| **People Ledger** | **Reports & Analytics** |
+| ![People](docs/Screenshots/people.png) | ![Reports](docs/Screenshots/reports.png) |
 
 ---
 
-## 🚀 Installation & Setup
+## Architecture
 
-### Step 1 — Clone the Repository
-
-```bash
-git clone https://github.com/your-username/dailyspend.git
-cd dailyspend
+```mermaid
+flowchart LR
+    UI["Angular 17 SPA (:4200)"] -->|JWT Bearer + REST| API["Spring Boot 3.5.10 API (:8080)"]
+    API --> SEC["Spring Security + jjwt"]
+    API --> JPA["Spring Data JPA (validate)"]
+    FLY["Flyway Migrations (V1-V13)"] --> DB[("PostgreSQL 16 (:5432)")]
+    JPA --> DB
 ```
+
+Additional engineering notes are available in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/RULES.md](docs/RULES.md).
 
 ---
 
-### Step 2 — Set Up the Database
+## Tech Stack
 
-1. Open your PostgreSQL client (e.g., pgAdmin or the terminal).
-2. Create a new database:
-
-```sql
-CREATE DATABASE dailyspend;
-```
-
-> Flyway will automatically create all tables when the backend starts — you don't need to create them manually!
-
----
-
-### Step 3 — Configure the Backend
-
-1. Navigate to the backend folder:
-
-```bash
-cd dailyspend-backend
-```
-
-2. Create a local configuration file to store your secrets. Create the file:
-
-```
-src/main/resources/application-local.yml
-```
-
-3. Paste the following content and update the values:
-
-```yaml
-spring:
-  datasource:
-    url: jdbc:postgresql://localhost:5432/dailyspend
-    username: your_postgres_username      # e.g., postgres
-    password: your_postgres_password      # e.g., postgres
-
-jwt:
-  secret: your_super_secret_key_at_least_32_characters_long
-  expiration: 864000000   # 10 days in milliseconds
-```
-
-> ⚠️ **Never commit this file to Git!** It's already listed in `.gitignore`.
+| Layer | Technology | Version / Notes |
+| --- | --- | --- |
+| Backend Runtime | Java & Spring Boot | Java 17, Spring Boot `3.5.10`, Maven Wrapper |
+| Security | Spring Security & `jjwt` | Stateless JWT (`0.11.5`) |
+| Persistence | PostgreSQL, Spring Data JPA, Flyway | PostgreSQL 16, Flyway `10.20.1` (`V1`–`V13`) |
+| Frontend | Angular & Angular Material | Angular `17.3.0`, Material `17.3.10`, SCSS |
+| Visualization & QR | ApexCharts, Chart.js, QRCode | `apexcharts 3.44`, `chart.js 4.5`, `qrcode 1.5` |
+| Containerization | Docker & Docker Compose | Multi-stage JDK 17/JRE 17 backend + `postgres:16-alpine` |
 
 ---
 
-### Step 4 — Run the Backend
-
-From inside the `dailyspend-backend` folder, run:
-
-```bash
-# On Mac/Linux
-./mvnw spring-boot:run -Dspring-boot.run.profiles=local
-
-# On Windows
-mvnw.cmd spring-boot:run -Dspring-boot.run.profiles=local
-```
-
-You should see the server start on **http://localhost:8080**
-
-> The first run will take a few minutes as Maven downloads all dependencies.
-
----
-
-### Step 5 — Run the Frontend
-
-Open a **new terminal** and navigate to the frontend folder:
-
-```bash
-cd dailyspend-frontend
-```
-
-Install dependencies (first time only):
-
-```bash
-npm install
-```
-
-Start the development server:
-
-```bash
-npm start
-```
-
-The app will open at **http://localhost:4200** 🎉
-
----
-
-## 🐳 Docker Setup (Backend + Database)
-
-> Use Docker Compose to spin up the backend and PostgreSQL together — no manual DB setup required.
+## Local Setup
 
 ### Prerequisites
-- [Docker Desktop](https://www.docker.com/products/docker-desktop/) installed and running
 
-### Steps
+- **Docker Desktop** (for containerized backend + PostgreSQL), or **Java 17+**, **PostgreSQL 14+**, and **Node.js 18+** for manual execution.
 
-1. **Copy the environment template** and fill in your values:
+### Option A: Docker Compose (Backend + PostgreSQL) + Local Frontend
 
-```bash
-cp .env.example .env
-```
-
-Edit `.env` with your preferred database password and a strong JWT secret.
-
-2. **Build and start backend + database:**
-
-```bash
-docker compose up --build
-```
-
-The backend will be available at **http://localhost:8080** once the database health check passes.
-
-3. **Run the frontend separately** (in a new terminal):
-
-```bash
-cd dailyspend-frontend
-npm install
-npm start
-```
-
-The app will open at **http://localhost:4200** 🎉
-
-4. **Stop everything:**
-
-```bash
-docker compose down
-```
-
-> To also remove the database volume (reset all data): `docker compose down -v`
-
----
-
-## 🖥️ Usage
-
-1. **Register** — Go to `http://localhost:4200/register` and create an account.
-
-2. **Login** — Sign in with your username and password.
-
-3. **Create an Account** — On the Dashboard, add your first financial account (e.g., "My Wallet" → CASH, "SBI Savings" → BANK).
-
-4. **Add Transactions** — Go to Transactions → Add Transaction:
-   - Choose **Expense** to record spending
-   - Choose **Money Given** to record money you lent someone
-   - Choose **Money Taken** to record money you received
-
-5. **Manage People** — Go to the People section to see balances with each person you've transacted with.
-
-6. **View Reports** — Go to Reports to see charts showing your spending trends and category breakdowns.
-
----
-
-## 📁 Folder Structure
-
-```
-dailyspend/
-│
-├── dailyspend-backend/          # Spring Boot backend
-│   ├── src/main/java/com/example/dailyspend/
-│   │   ├── controller/          # REST API endpoints
-│   │   ├── service/             # Business logic
-│   │   ├── repository/          # Database queries
-│   │   ├── entity/              # Database table models
-│   │   ├── dto/                 # Data transfer objects
-│   │   ├── config/              # Security & app configuration
-│   │   ├── exception/           # Error handling
-│   │   └── util/                # Helper utilities
-│   ├── src/main/resources/
-│   │   ├── application.yaml     # Main configuration
-│   │   └── db/migration/        # Flyway SQL migration files (V1–V13)
-│   ├── Dockerfile               # Multi-stage Docker image for backend
-│   └── pom.xml                  # Maven dependencies
-│
-├── dailyspend-frontend/         # Angular frontend
-│   ├── src/app/
-│   │   ├── core/                # Services, interceptors, guards
-│   │   ├── features/            # Pages (dashboard, transactions, people, reports, schedules, split, settings)
-│   │   ├── layout/              # App shell / sidebar
-│   │   ├── models/              # TypeScript interfaces
-│   │   └── shared/              # Reusable components & imports
-│   └── package.json             # Node dependencies
-│
-├── docs/                        # Architecture and rules documentation
-│   └── Screenshots/             # App screenshots
-├── docker-compose.yml           # Docker Compose (backend + PostgreSQL)
-└── .env.example                 # Environment variables template
-```
-
----
-
-## 📸 Screenshots
-
-| Page | Preview |
-|---|---|
-| Dashboard | ![Dashboard](docs/Screenshots/dashboard.png) |
-| Transactions | ![Transactions](docs/Screenshots/transaction.png) |
-| People Ledger | ![People](docs/Screenshots/people.png) |
-| Reports | ![Reports](docs/Screenshots/reports.png) |
-
----
-
-## 🔌 API Overview
-
-The backend exposes a REST API. Here are the main endpoints:
-
-| Method | Endpoint | Description |
-|---|---|---|
-| POST | `/api/auth/register` | Register a new user |
-| POST | `/api/auth/login` | Login and receive a JWT token |
-| GET | `/api/v1/accounts` | List all accounts |
-| POST | `/api/v1/accounts` | Create a new account |
-| POST | `/api/v1/transactions/expense` | Record an expense |
-| POST | `/api/v1/transactions/money-given` | Record money given |
-| POST | `/api/v1/transactions/money-taken` | Record money taken |
-| GET | `/api/v1/transactions/filter` | Filter transactions with pagination |
-| GET | `/api/v1/people/with-balances` | List people with balances |
-| GET | `/api/v1/reports/monthly` | Monthly financial summary |
-
-> All endpoints (except auth) require a `Bearer <token>` header.
-
----
-
-## 🔮 Future Improvements
-
-Here are some features planned for future versions:
-
-- [ ] 📧 Email notifications for large transactions
-- [ ] 📱 Mobile app (React Native or Flutter)
-- [ ] 💱 Multi-currency support
-- [ ] 🔔 Budget alerts when spending exceeds a limit
-- [ ] 👨‍👩‍👧 Shared accounts for families
-- [ ] 🤖 AI-powered spending advisor
-
----
-
-## 🤝 Contributing
-
-Contributions are welcome! Here's how to get started:
-
-1. **Fork** the repository on GitHub
-2. **Clone** your fork locally:
+1. **Clone the repository and configure environment variables:**
    ```bash
-   git clone https://github.com/your-username/dailyspend.git
+   git clone https://github.com/ishashirsath/Dailyspend.git
+   cd Dailyspend
+   cp .env.example .env
    ```
-3. **Create a new branch** for your feature:
+   Update `DATABASE_PASSWORD` and `JWT_SECRET` inside `.env` (never commit `.env`).
+
+2. **Start PostgreSQL and the Spring Boot backend:**
    ```bash
-   git checkout -b feature/your-feature-name
+   docker compose up --build
    ```
-4. **Make your changes** and commit them:
+   The backend starts on `http://localhost:8080` once PostgreSQL (`5432`) passes its healthcheck and Flyway applies migrations `V1`–`V13`.
+
+3. **Start the Angular frontend in a separate terminal:**
    ```bash
-   git commit -m "Add: description of your change"
+   cd dailyspend-frontend
+   npm install
+   npm start
    ```
-5. **Push** to your fork:
+   Open `http://localhost:4200`.
+
+### Option B: Manual Local Execution (Without Docker)
+
+1. Create PostgreSQL database `dailyspend`:
+   ```sql
+   CREATE DATABASE dailyspend;
+   ```
+
+2. Create `dailyspend-backend/src/main/resources/application-local.yml` (gitignored):
+   ```yaml
+   spring:
+     datasource:
+       url: jdbc:postgresql://localhost:5432/dailyspend
+       username: your_postgres_username
+       password: your_postgres_password
+
+   jwt:
+     secret: replace_with_at_least_32_char_secret_key
+     expiration: 864000000
+   ```
+
+3. Run the backend and frontend in separate terminals:
    ```bash
-   git push origin feature/your-feature-name
+   # Terminal 1 — Backend (:8080)
+   cd dailyspend-backend
+   ./mvnw spring-boot:run -Dspring-boot.run.profiles=local
+   # On Windows PowerShell / CMD: .\mvnw.cmd spring-boot:run -Dspring-boot.run.profiles=local
+
+   # Terminal 2 — Frontend (:4200)
+   cd dailyspend-frontend
+   npm install
+   npm start
    ```
-6. Open a **Pull Request** on GitHub
-
-### Guidelines
-- Follow the existing code style
-- Write clear commit messages
-- Test your changes before submitting
-- For database changes, always add a new Flyway migration file — **never edit existing ones**
-- Keep pull requests focused on one feature or fix
 
 ---
 
-## 🐛 Known Issues / Troubleshooting
+## API Reference
 
-**"Cannot connect to server" on login**
-→ Make sure the backend is running on port 8080 and PostgreSQL is running.
+All routes except `/api/auth/**` require `Authorization: Bearer <token>`.
 
-**"Access Denied" errors**
-→ Your JWT token may have expired. Log out and log back in.
-
-**Build fails with Java version error**
-→ Make sure you have Java 17 or higher installed. Run `java -version` to check.
-
-**npm install fails**
-→ Try deleting the `node_modules` folder and running `npm install` again.
-
----
-
-## 📄 License
-
-This project is licensed under the **MIT License** — see the [LICENSE](LICENSE) file for details.
-
-You are free to use, modify, and distribute this project for personal or commercial use.
+| Controller | Method & Endpoint | Purpose |
+| --- | --- | --- |
+| Auth | `POST /api/auth/register`, `POST /api/auth/login` | Account registration and JWT issuance |
+| Profile | `GET /api/v1/profile`, `PATCH /api/v1/profile` | Fetch and update user profile settings |
+| Accounts | `GET/POST /api/v1/accounts`, `GET /api/v1/accounts/{id}/balance`, `DELETE /api/v1/accounts/{id}` | Financial account management and balances |
+| Categories | `GET/POST /api/v1/categories`, `PUT/DELETE /api/v1/categories/{id}` | Global and custom category management |
+| Transactions | `GET/POST/PUT/DELETE /api/v1/transactions`, `POST .../expense`, `.../income`, `.../money-given`, `.../money-taken`, `.../batch`, `GET .../filter` | Transaction recording, batch entries, and filtered pagination |
+| People | `GET/POST /api/v1/people`, `GET .../with-balances`, `GET .../{id}/transactions`, `GET .../{id}/qr-payload` | Contact balances, shared ledger history, and UPI QR payloads |
+| Schedules | `GET/POST /api/v1/recurring-transactions`, `PATCH .../{id}/status`, `DELETE .../{id}` | Recurring transaction rules and status toggles |
+| Reports | `GET /api/v1/reports/monthly`, `/categories`, `/people`, `/people/{personId}`, `/summary` | Aggregated period, category, and contact reports |
+| Analytics | `GET /api/v1/analytics/income`, `/expense`, `/net` | Time-series income, expense, and net flow metrics |
 
 ---
 
-## 👤 Author
+## Project Structure
 
-**Tanmay Thakare**
-
-- GitHub: [@tanmaythakare](https://github.com/tanmaythakare)
-- Email: tanmayrthakare@gmail.com
-- LinkedIn: www.linkedin.com/in/tanmaythakare
+```text
+Dailyspend/
+├── dailyspend-backend/
+│   ├── Dockerfile
+│   ├── pom.xml
+│   └── src/main/
+│       ├── java/com/example/dailyspend/   # controller, service, repository, entity, dto, config, exception, util
+│       └── resources/
+│           ├── application.yaml
+│           └── db/migration/              # Flyway SQL scripts (V1–V13)
+├── dailyspend-frontend/
+│   ├── package.json
+│   └── src/app/                           # core, layout, models, shared, features (dashboard, transactions, people, reports, accounts, split, schedules, settings)
+├── docs/
+│   ├── ARCHITECTURE.md
+│   ├── RULES.md
+│   └── Screenshots/                       # dashboard.png, transaction.png, people.png, reports.png
+├── docker-compose.yml
+├── .env.example
+└── LICENSE
+```
 
 ---
 
-<div align="center">
-
-Made with ❤️ and ☕ | If you find this project useful, please ⭐ star the repository!
-
-</div>
-
-
+Maintained by [Isha Shirsath](https://github.com/ishashirsath) · [Repository](https://github.com/ishashirsath/Dailyspend) · [MIT License](LICENSE)
